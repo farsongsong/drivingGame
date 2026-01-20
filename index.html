@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자동차 게임</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f5f5f5 0%, #e0e0e0 100%);
+            font-family: 'Inter', sans-serif;
+        }
+
+        .container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        #menu {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 30px;
+            padding: 60px 40px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        #menu h1 {
+            font-size: 3.5em;
+            color: #1a1a1a;
+            font-weight: 900;
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 2px;
+        }
+
+        #menu button {
+            font-size: 1.2em;
+            padding: 15px 50px;
+            border: none;
+            border-radius: 12px;
+            background: #2c3e50;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        #menu button:hover {
+            background: #1a252f;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        #gameWrapper {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .info-bar {
+            display: flex;
+            gap: 40px;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(180deg, #f9f9f9 0%, #ffffff 100%);
+            border: 4px solid #2c3e50;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        #controls {
+            display: flex;
+            gap: 15px;
+        }
+
+        #controls button {
+            font-size: 2em;
+            width: 70px;
+            height: 70px;
+            border: none;
+            border-radius: 12px;
+            background: #2c3e50;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        #controls button:hover {
+            background: #1a252f;
+            transform: scale(1.1) translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        #controls button:active {
+            transform: scale(0.95);
+        }
+
+        #gameOver {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2em;
+            color: #2c3e50;
+            text-align: center;
+            white-space: pre-line;
+            display: none;
+            background: white;
+            padding: 40px 60px;
+            border-radius: 20px;
+            border: 4px solid #e74c3c;
+            box-shadow: 0 10px 50px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            animation: popIn 0.3s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        .retry-button {
+            margin-top: 20px;
+            font-size: 1.2em;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            background: #2c3e50;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .retry-button:hover {
+            background: #1a252f;
+            transform: translateY(-3px);
+        }
+
+        #levelUp {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3em;
+            font-weight: bold;
+            color: #27ae60;
+            text-align: center;
+            display: none;
+            z-index: 500;
+            animation: levelUpAnim 1.5s ease;
+        }
+
+        @keyframes levelUpAnim {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+                opacity: 1;
+            }
+            50% {
+                transform: translate(-50%, -50%) scale(1.2);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="menu">
+            <h1>🚗 드라이브</h1>
+            <button onclick="startGame()">게임 시작</button>
+        </div>
+
+        <div id="gameWrapper">
+            <div class="info-bar">
+                <div id="score">점수: 0</div>
+                <div id="level">레벨: 1</div>
+            </div>
+            <canvas id="gameCanvas" width="400" height="600"></canvas>
+            <div id="controls">
+                <button onclick="moveLeft()">⬅️</button>
+                <button onclick="moveRight()">➡️</button>
+            </div>
+        </div>
+
+        <div id="gameOver"></div>
+        <div id="levelUp">⭐ LEVEL UP ⭐</div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("gameCanvas");
+        const ctx = canvas.getContext("2d");
+        const scoreEl = document.getElementById("score");
+        const levelEl = document.getElementById("level");
+        const gameOverEl = document.getElementById("gameOver");
+        const levelUpEl = document.getElementById("levelUp");
+        const menu = document.getElementById("menu");
+        const gameWrapper = document.getElementById("gameWrapper");
+
+        const laneCount = 4;
+        const laneWidth = canvas.width / laneCount;
+        const SLIDE_SPEED = 5;
+
+        let player = { lane: 1, x: 0, y: 520, width: 35, height: 60 };
+        let obstacles = [];
+        let score = 0;
+        let level = 1;
+        let speed = 2.5;
+        let gameActive = false;
+        let frameCount = 0;
+        let lastObstacleFrame = 0;
+        let lastLevelUp = 0;
+
+        function startGame() {
+            menu.style.display = "none";
+            gameWrapper.style.display = "flex";
+            resetGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function resetGame() {
+            player.lane = Math.floor(laneCount / 2);
+            player.x = player.lane * laneWidth + laneWidth / 2 - player.width / 2;
+            obstacles = [];
+            score = 0;
+            level = 1;
+            speed = 2.5;
+            frameCount = 0;
+            lastObstacleFrame = 0;
+            lastLevelUp = 0;
+            gameActive = true;
+            gameOverEl.style.display = "none";
+            levelEl.textContent = "레벨: 1";
+            scoreEl.textContent = "점수: 0";
+        }
+
+        function moveLeft() {
+            if (player.lane > 0) player.lane--;
+        }
+
+        function moveRight() {
+            if (player.lane < laneCount - 1) player.lane++;
+        }
+
+        document.addEventListener("keydown", e => {
+            if (e.key === "ArrowLeft") moveLeft();
+            else if (e.key === "ArrowRight") moveRight();
+        });
+
+        function drawCar(x, y, color) {
+
+            ctx.fillStyle = "rgba(0, 0, 0, 0.08)";
+            ctx.beginPath();
+            ctx.ellipse(x + 17.5, y + 62, 18, 4, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x + 5, y);
+            ctx.lineTo(x + 30, y);
+            ctx.quadraticCurveTo(x + 35, y, x + 35, y + 5);
+            ctx.lineTo(x + 35, y + 55);
+            ctx.quadraticCurveTo(x + 35, y + 60, x + 30, y + 60);
+            ctx.lineTo(x + 5, y + 60);
+            ctx.quadraticCurveTo(x, y + 60, x, y + 55);
+            ctx.lineTo(x, y + 5);
+            ctx.quadraticCurveTo(x, y, x + 5, y);
+            ctx.fill();
+
+            ctx.strokeStyle = "rgba(0, 0, 0, 0.1)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(x + 5, y);
+            ctx.lineTo(x + 30, y);
+            ctx.quadraticCurveTo(x + 35, y, x + 35, y + 5);
+            ctx.lineTo(x + 35, y + 55);
+            ctx.quadraticCurveTo(x + 35, y + 60, x + 30, y + 60);
+            ctx.lineTo(x + 5, y + 60);
+            ctx.quadraticCurveTo(x, y + 60, x, y + 55);
+            ctx.lineTo(x, y + 5);
+            ctx.quadraticCurveTo(x, y, x + 5, y);
+            ctx.stroke();
+
+            ctx.fillStyle = "rgba(120, 160, 220, 0.7)";
+            ctx.beginPath();
+            ctx.moveTo(x + 4, y + 8);
+            ctx.lineTo(x + 31, y + 8);
+            ctx.lineTo(x + 28, y + 22);
+            ctx.lineTo(x + 7, y + 22);
+            ctx.closePath();
+            ctx.fill();
+  
+            ctx.strokeStyle = "rgba(80, 120, 180, 0.5)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.fillStyle = "rgba(120, 160, 220, 0.6)";
+            ctx.fillRect(x + 5, y + 30, 25, 10);
+            ctx.strokeStyle = "rgba(80, 120, 180, 0.4)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x + 5, y + 30, 25, 10);
+
+            ctx.fillStyle = "#ffd700";
+            ctx.shadowColor = "rgba(255, 215, 0, 0.6)";
+            ctx.shadowBlur = 4;
+            ctx.beginPath();
+            ctx.arc(x + 8, y + 2, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(x + 27, y + 2, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.strokeStyle = "rgba(0, 0, 0, 0.15)";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x + 10, y + 5);
+            ctx.lineTo(x + 25, y + 5);
+            ctx.stroke();
+    
+            ctx.fillStyle = "rgba(0, 0, 0, 0.1)";
+            ctx.fillRect(x + 2, y + 58, 31, 2);
+        }
+
+        function drawPlayer() {
+            const targetX = player.lane * laneWidth + laneWidth / 2 - player.width / 2;
+            if (player.x < targetX) player.x = Math.min(player.x + SLIDE_SPEED, targetX);
+            else if (player.x > targetX) player.x = Math.max(player.x - SLIDE_SPEED, targetX);
+            drawCar(player.x, player.y, "#3498db");
+        }
+
+        function drawObstacle(obs) {
+            const x = obs.lane * laneWidth + laneWidth / 2 - obs.width / 2;
+            drawCar(x, obs.y, "#e74c3c");
+        }
+
+        function generateObstacle() {
+            const laneFrequency = {};
+            for (let i = 0; i < laneCount; i++) laneFrequency[i] = 0;
+
+            for (let obs of obstacles) {
+                if (obs.y < canvas.height) laneFrequency[obs.lane]++;
+            }
+
+            let availableLanes = [];
+            for (let i = 0; i < laneCount; i++) {
+                if (laneFrequency[i] < 2) availableLanes.push(i);
+            }
+
+            if (availableLanes.length > 0) {
+                const lane = availableLanes[Math.floor(Math.random() * availableLanes.length)];
+                const laneObstacles = obstacles.filter(o => o.lane === lane && o.y < canvas.height);
+                const lastY = laneObstacles.length > 0 ? Math.max(...laneObstacles.map(o => o.y)) : -Infinity;
+
+                if (lastY < -80) {
+                    obstacles.push({ lane: lane, y: -60, width: 35, height: 60 });
+                }
+            }
+        }
+
+        function updateObstacles() {
+            for (let obs of obstacles) obs.y += speed;
+            obstacles = obstacles.filter(o => o.y < canvas.height + 100);
+
+            if (frameCount - lastObstacleFrame > 60) {
+                if (Math.random() < 0.7) {
+                    generateObstacle();
+                    lastObstacleFrame = frameCount;
+                }
+            }
+        }
+
+        function checkCollision() {
+            for (let obs of obstacles) {
+                if (obs.lane === player.lane && obs.y + obs.height > player.y && obs.y < player.y + player.height) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function drawRoad() {
+            ctx.fillStyle = "#ecf0f1";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        
+            ctx.strokeStyle = "#bdc3c7";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
+
+            ctx.strokeStyle = "#95a5a6";
+            ctx.lineWidth = 2;
+            ctx.setLineDash([15, 10]);
+            for (let i = 1; i < laneCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * laneWidth, 0);
+                ctx.lineTo(i * laneWidth, canvas.height);
+                ctx.stroke();
+            }
+            ctx.setLineDash([]);
+        }
+
+        function showLevelUp() {
+            levelUpEl.style.display = "block";
+            setTimeout(() => {
+                levelUpEl.style.display = "none";
+            }, 1500);
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+
+            frameCount++;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawRoad();
+            drawPlayer();
+            obstacles.forEach(drawObstacle);
+            updateObstacles();
+
+            if (frameCount % 2 === 0) {
+                score++;
+                scoreEl.textContent = "점수: " + score;
+            }
+
+            if (score > 0 && score % 500 === 0 && score !== lastLevelUp) {
+                level++;
+                speed += 0.4;
+                lastLevelUp = score;
+                levelEl.textContent = "레벨: " + level;
+                showLevelUp();
+            }
+
+            if (checkCollision()) {
+                gameActive = false;
+                gameOverEl.style.display = "block";
+                gameOverEl.innerHTML = `💥 게임 오버 💥\n최종 점수: ${score}\n최종 레벨: ${level}\n<button class="retry-button" onclick="startGame()">다시 시작</button>`;
+                return;
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
